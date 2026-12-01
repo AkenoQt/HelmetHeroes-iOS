@@ -1,0 +1,29 @@
+name: Build Unsigned IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode Project
+        run: xcodegen generate
+      - name: Build App
+        run: |
+          xcodebuild -project HelmetHeroes.xcodeproj \
+            -scheme HelmetHeroes \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR=build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/HelmetHeroes.app Payload/
+          zip -r HelmetHeroes.ipa Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: HelmetHeroes-IPA
+          path: HelmetHeroes.ipa
